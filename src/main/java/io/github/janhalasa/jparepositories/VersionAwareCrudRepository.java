@@ -20,7 +20,7 @@ public abstract class VersionAwareCrudRepository<T extends VersionAware, P> exte
     protected VersionAwareCrudRepository(
             EntityManager em,
             Class<T> entityClass,
-            SingularAttribute<T, P> pkField) {
+            SingularAttribute<? super T, P> pkField) {
         super(em, entityClass, pkField);
     }
 

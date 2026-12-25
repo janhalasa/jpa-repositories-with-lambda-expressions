@@ -3,8 +3,6 @@ package io.github.janhalasa.jparepositories.entity;
 import io.github.janhalasa.jparepositories.model.VersionAware;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Version;
@@ -16,11 +14,7 @@ import java.util.Set;
  * @author janhalasa
  */
 @Entity
-public class Vendor implements VersionAware {
-
-	@Id
-	@GeneratedValue
-	private Long id;
+public class Vendor extends BaseEntity implements VersionAware {
 
 	private String name;
 
@@ -36,14 +30,6 @@ public class Vendor implements VersionAware {
 	private Set<ManufacturingPlant> manufacturingPlants;
 
 	public Vendor() {
-	}
-
-	public Long getId() {
-		return id;
-	}
-
-	public void setId(Long id) {
-		this.id = id;
 	}
 
 	public Vendor(String name) {

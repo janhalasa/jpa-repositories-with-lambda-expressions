@@ -13,26 +13,26 @@ import jakarta.persistence.metamodel.SingularAttribute;
 public class OrderAttr<T> {
 
     private final OrderBy.OrderDirection direction;
-    private final SingularAttribute<T, ?> attribute;
+    private final SingularAttribute<? super T, ?> attribute;
 
-    private OrderAttr(SingularAttribute<T, ?> attribute, OrderBy.OrderDirection direction) {
+    private OrderAttr(SingularAttribute<? super T, ?> attribute, OrderBy.OrderDirection direction) {
         this.direction = direction;
         this.attribute = attribute;
     }
 
-    public static <E> OrderAttr<E> of(SingularAttribute<E, ?> attribute, boolean ascending) {
+    public static <E> OrderAttr<E> of(SingularAttribute<? super E, ?> attribute, boolean ascending) {
         return new OrderAttr<>(
                 attribute,
                 ascending ? OrderBy.OrderDirection.ASC : OrderBy.OrderDirection.DESC);
     }
 
-    public static <E> OrderAttr<E> asc(SingularAttribute<E, ?> attribute) {
+    public static <E> OrderAttr<E> asc(SingularAttribute<? super E, ?> attribute) {
         return new OrderAttr<>(
                 attribute,
                 OrderBy.OrderDirection.ASC);
     }
 
-    public static <E> OrderAttr<E> desc(SingularAttribute<E, ?> attribute) {
+    public static <E> OrderAttr<E> desc(SingularAttribute<? super E, ?> attribute) {
         return new OrderAttr<>(
                 attribute,
                 OrderBy.OrderDirection.DESC);
