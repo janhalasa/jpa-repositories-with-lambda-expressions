@@ -1,6 +1,5 @@
 package io.github.janhalasa.jparepositories;
 
-import io.github.janhalasa.jparepositories.model.PredicateBuilder;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.metamodel.SingularAttribute;
 import jakarta.transaction.Transactional;
@@ -34,9 +33,5 @@ public class CrudRepository<T, P> extends ReadPersistRepository<T, P> {
     @Transactional
     public void removeByPk(P entityPk) {
         super.removeByPk(entityPk);
-    }
-
-    protected int removeWhere(PredicateBuilder<T> predicateBuilder) {
-        return super.removeWhere(predicateBuilder);
     }
 }

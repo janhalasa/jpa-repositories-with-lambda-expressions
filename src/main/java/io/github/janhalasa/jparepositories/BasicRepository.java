@@ -101,10 +101,6 @@ public abstract class BasicRepository<T, P> {
 		return this.createTypedQuery(queryBuilder, resultGraph, false);
 	}
 
-	private TypedQuery<T> createTypedQuery(QueryBuilder<T> queryBuilder) {
-		return this.createTypedQuery(queryBuilder, null);
-	}
-
 	protected TypedQuery<T> createQuery(
 			QueryBuilder<T> queryBuilder,
 			ResultGraph<T> resultGraph) {
