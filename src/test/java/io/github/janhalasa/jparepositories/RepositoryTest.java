@@ -9,6 +9,7 @@ import io.github.janhalasa.jparepositories.entity.Vendor_;
 import io.github.janhalasa.jparepositories.model.OrderAttr;
 import io.github.janhalasa.jparepositories.model.OrderBy;
 import io.github.janhalasa.jparepositories.model.PredicateAndOrder;
+import io.github.janhalasa.jparepositories.model.PredicateAndOrderBuilder;
 import io.github.janhalasa.jparepositories.model.PredicateBuilder;
 import io.github.janhalasa.jparepositories.model.QueryBuilder;
 import io.github.janhalasa.jparepositories.repository.CarModelRepository;
@@ -33,6 +34,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -345,6 +347,17 @@ public class RepositoryTest {
 		Assertions.assertThrows(
 				IllegalArgumentException.class,
 				() -> carModelRepository.pageWhere((cb, root) -> new PredicateAndOrder(List.of()), 1, 2));
+	}
+
+	@Test
+	void givenWhereAlreadySet_whenWhereSetAgain_thenExceptionIsThrown() {
+		PredicateBuilder<Vendor> renault = (cb, root) -> cb.equal(root.get(Vendor_.name), RENAULT);
+		PredicateAndOrderBuilder<Vendor> containsA = (cb, root) -> new PredicateAndOrder(
+				cb.like(root.get(Vendor_.name), "%a%"),
+				OrderBy.desc(root.get(Vendor_.id)));
+		QueryBuilder<Vendor> all = (cb, root, query, omitSorting) -> {};
+
+		assertThrows(IllegalStateException.class, () -> Select.from(Vendor.class, em).whereAndOrder(containsA).where(renault).list().size());
 	}
 
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {

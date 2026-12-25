@@ -20,7 +20,6 @@ import jakarta.persistence.metamodel.Attribute;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -66,39 +65,27 @@ public class Select<T> {
     }
 
     public Select<T> where(PredicateBuilder<T> predicateBuilder) {
-        if (this.predicateBuilder != null) {
-            LOGGER.warn("Overriding previously defined predicate builder");
-        }
-        if (this.queryBuilder != null) {
-            LOGGER.warn("Overriding previously defined query builder");
-            this.queryBuilder = null;
-        }
+        verifyNoWhereMethodHasBeenCalled();
         this.predicateBuilder = predicateBuilder;
         return this;
     }
 
     public Select<T> whereAndOrder(PredicateAndOrderBuilder<T> predicateAndOrderBuilder) {
-        if (this.predicateBuilder != null) {
-            LOGGER.warn("Overriding previously defined predicate builder");
-        }
-        if (this.queryBuilder != null) {
-            LOGGER.warn("Overriding previously defined query builder");
-            this.queryBuilder = null;
-        }
+        verifyNoWhereMethodHasBeenCalled();
         this.predicateAndOrderBuilder = predicateAndOrderBuilder;
         return this;
     }
 
     public Select<T> where(QueryBuilder<T> queryBuilder) {
-        if (this.predicateBuilder != null) {
-            LOGGER.warn("Overriding previously defined predicate builder");
-            this.predicateBuilder = null;
-        }
-        if (this.queryBuilder != null) {
-            LOGGER.warn("Overriding previously defined query builder");
-        }
+        verifyNoWhereMethodHasBeenCalled();
         this.queryBuilder = queryBuilder;
         return this;
+    }
+
+    private void verifyNoWhereMethodHasBeenCalled() {
+        if (predicateBuilder != null || predicateAndOrderBuilder != null || queryBuilder != null) {
+            throw new IllegalStateException("You cannot call multiple where() methods on a query");
+        }
     }
 
     public Select<T> orderBy(OrderAttr<T> orderAttr) {
@@ -260,21 +247,14 @@ public class Select<T> {
     }
 
     private void applyWhere(CriteriaQuery<?> criteriaQuery, CriteriaBuilder cb, Root<T> root, boolean omitSorting) {
-        List<String> appliedTypes = new ArrayList<>(3);
         if (predicateBuilder != null) {
-            appliedTypes.add("predicateBuilder");
             criteriaQuery.where(predicateBuilder.build(cb, root));
         }
         if (predicateAndOrderBuilder != null) {
-            appliedTypes.add("predicateBuilderAndOrderBuilder");
             predicateAndOrderBuilder.toQueryBuilder(false).build(cb, root, criteriaQuery, omitSorting);
         }
         if (queryBuilder != null) {
-            appliedTypes.add("queryBuilder");
             queryBuilder.build(cb, root, criteriaQuery, omitSorting);
-        }
-        if (appliedTypes.size() > 1) {
-            throw new IllegalStateException("Only one of " + String.join(", ", appliedTypes) + " can be set");
         }
     }
 
