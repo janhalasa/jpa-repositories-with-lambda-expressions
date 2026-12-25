@@ -2,9 +2,15 @@ package io.github.janhalasa.jparepositories;
 
 import io.github.janhalasa.jparepositories.entity.Car;
 import io.github.janhalasa.jparepositories.entity.CarModel;
+import io.github.janhalasa.jparepositories.entity.CarModel_;
+import io.github.janhalasa.jparepositories.entity.Car_;
 import io.github.janhalasa.jparepositories.entity.Vendor;
 import io.github.janhalasa.jparepositories.entity.Vendor_;
 import io.github.janhalasa.jparepositories.model.OrderAttr;
+import io.github.janhalasa.jparepositories.model.OrderBy;
+import io.github.janhalasa.jparepositories.model.PredicateAndOrder;
+import io.github.janhalasa.jparepositories.model.PredicateBuilder;
+import io.github.janhalasa.jparepositories.model.QueryBuilder;
 import io.github.janhalasa.jparepositories.repository.CarModelRepository;
 import io.github.janhalasa.jparepositories.repository.CarRepository;
 import io.github.janhalasa.jparepositories.repository.VendorRepository;
@@ -22,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.IntFunction;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -254,6 +261,45 @@ public class RepositoryTest {
 				.list()
 				.stream().map(Vendor::getId).collect(Collectors.toList());
 		assertEquals(List.of(1005L, 1006L, 1007L), ids);
+	}
+
+	@Test
+	void givenJoinWithDuplicateRows_whenDistinctPage_thenPagesAreFull() {
+		// Model 1 has both a red and a green car, so the join returns it twice.
+		PredicateBuilder<CarModel> redOrGreen = (cb, root) ->
+				root.join(CarModel_.cars).get(Car_.color).in("red", "green");
+
+		assertPages(pageNumber -> Select.from(CarModel.class, em)
+				.where(redOrGreen)
+				.orderBy(OrderAttr.asc(CarModel_.id))
+				.distinct()
+				.page(pageNumber, 2));
+		assertPages(pageNumber -> carModelRepository.pageWhere(
+				(cb, root) -> new PredicateAndOrder(redOrGreen.build(cb, root), OrderBy.asc(root.get(CarModel_.id))),
+				pageNumber,
+				2,
+				true,
+				null));
+	}
+
+	@Test
+	void givenQueryBuilderSetsDistinct_whenQueried_thenDistinctKept() {
+		QueryBuilder<CarModel> distinctQuery = (cb, root, query, omitSorting) -> {
+			query.where(root.join(CarModel_.cars).get(Car_.color).in("red", "green"));
+			query.distinct(true);
+		};
+		assertEquals(2, Select.from(CarModel.class, em).where(distinctQuery).limit(2).list().size());
+		assertEquals(2, carModelRepository.createQuery(distinctQuery, null).setMaxResults(2).getResultList().size());
+	}
+
+	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {
+		assertEquals(List.of(1L, 2L), modelIds(pageLoader.apply(1)));
+		assertEquals(List.of(3L), modelIds(pageLoader.apply(2)));
+		assertEquals(3, pageLoader.apply(1).getTotalCount());
+	}
+
+	private List<Long> modelIds(ResultPage<CarModel> page) {
+		return page.getResults().stream().map(CarModel::getId).collect(Collectors.toList());
 	}
 
 	private void rollback(Runnable runnable) {

@@ -241,6 +241,11 @@ public class Select<T> {
             fetcher.create(root);
         }
 
+        // Must be set before creating a TypedQuery, otherwise it has no effect.
+        if (distinct) {
+            criteriaQuery.distinct(true);
+        }
+
         final TypedQuery<T> typedQuery = em.createQuery(criteriaQuery);
 
         if (limit != null) {
@@ -248,10 +253,6 @@ public class Select<T> {
         }
         if (offset != null) {
             typedQuery.setFirstResult(offset);
-        }
-
-        if (distinct) {
-            criteriaQuery.distinct(distinct);
         }
 
         applyFetch(typedQuery);

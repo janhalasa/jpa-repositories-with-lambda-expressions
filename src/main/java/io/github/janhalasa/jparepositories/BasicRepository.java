@@ -83,8 +83,11 @@ public abstract class BasicRepository<T, P> {
 		final CriteriaQuery<T> criteriaQuery = q.select(root);
 		queryBuilder.build(cb, root, criteriaQuery, false);
 
+		// Must be set before creating a TypedQuery, otherwise it has no effect.
+		if (distinct) {
+			criteriaQuery.distinct(true);
+		}
 		final TypedQuery<T> typedQuery = em.createQuery(criteriaQuery);
-		criteriaQuery.distinct(distinct);
 
 		if (resultGraph != null) {
 			typedQuery.setHint(resultGraph.getType(), resultGraph.getEntityGraph());
