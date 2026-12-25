@@ -292,6 +292,24 @@ public class RepositoryTest {
 		assertEquals(2, carModelRepository.createQuery(distinctQuery, null).setMaxResults(2).getResultList().size());
 	}
 
+	@Test
+	void whenFetchOnly_thenOnlyGivenAssociationsLoaded() {
+		Vendor vendor = selectRenault().fetchOnly(List.of(Vendor_.models)).single();
+		assertTrue(unitUtil.isLoaded(vendor.getModels()));
+		assertFalse(unitUtil.isLoaded(vendor.getManufacturingPlants()));
+	}
+
+	@Test
+	void whenFetchExtra_thenGivenAndEagerAssociationsLoaded() {
+		Vendor vendor = selectRenault().fetchExtra(List.of(Vendor_.models)).single();
+		assertTrue(unitUtil.isLoaded(vendor.getModels()));
+		assertTrue(unitUtil.isLoaded(vendor.getManufacturingPlants()));
+	}
+
+	private Select<Vendor> selectRenault() {
+		return Select.from(Vendor.class, em).where((cb, root) -> cb.equal(root.get(Vendor_.name), RENAULT));
+	}
+
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {
 		assertEquals(List.of(1L, 2L), modelIds(pageLoader.apply(1)));
 		assertEquals(List.of(3L), modelIds(pageLoader.apply(2)));

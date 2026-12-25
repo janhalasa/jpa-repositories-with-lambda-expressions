@@ -287,7 +287,7 @@ public class Select<T> {
         ResultGraph<T> resultGraph = this.resultGraph;
         if (nodesToFetch != null) {
             EntityGraph<T> entityGraph = createEntityGraph(nodesToFetch);
-            this.resultGraph = this.nodesToFetchOnly
+            resultGraph = this.nodesToFetchOnly
                     ? ResultGraph.specifiedAssociationsOnly(entityGraph)
                     : ResultGraph.specifiedAndEagerAssociations(entityGraph);
         }
