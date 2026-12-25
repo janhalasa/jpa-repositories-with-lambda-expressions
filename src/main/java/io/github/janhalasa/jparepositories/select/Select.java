@@ -4,7 +4,6 @@ import io.github.janhalasa.jparepositories.ResultPage;
 import io.github.janhalasa.jparepositories.model.Fetcher;
 import io.github.janhalasa.jparepositories.model.OrderAttr;
 import io.github.janhalasa.jparepositories.model.OrderBy;
-import io.github.janhalasa.jparepositories.model.PredicateAndOrder;
 import io.github.janhalasa.jparepositories.model.PredicateAndOrderBuilder;
 import io.github.janhalasa.jparepositories.model.PredicateBuilder;
 import io.github.janhalasa.jparepositories.model.QueryBuilder;
@@ -220,7 +219,7 @@ public class Select<T> {
         final Root<T> root = q.from(entityClass);
         final CriteriaQuery<T> criteriaQuery = q.select(root);
 
-        applyWhere(criteriaQuery, cb, root);
+        applyWhere(criteriaQuery, cb, root, false);
 
         if (orderAttrs != null) {
             if (criteriaQuery.getOrderList() != null && !criteriaQuery.getOrderList().isEmpty()) {
@@ -260,7 +259,7 @@ public class Select<T> {
         return typedQuery;
     }
 
-    private void applyWhere(CriteriaQuery<?> criteriaQuery, CriteriaBuilder cb, Root<T> root) {
+    private void applyWhere(CriteriaQuery<?> criteriaQuery, CriteriaBuilder cb, Root<T> root, boolean omitSorting) {
         List<String> appliedTypes = new ArrayList<>(3);
         if (predicateBuilder != null) {
             appliedTypes.add("predicateBuilder");
@@ -268,15 +267,11 @@ public class Select<T> {
         }
         if (predicateAndOrderBuilder != null) {
             appliedTypes.add("predicateBuilderAndOrderBuilder");
-            PredicateAndOrder predicateAndOrder = predicateAndOrderBuilder.build(cb, root);
-            criteriaQuery.where(predicateAndOrder.getPredicate());
-            criteriaQuery.orderBy(predicateAndOrder.getOrders().stream()
-                    .map(orderBy -> orderBy.toJpa(cb))
-                    .collect(Collectors.toList()));
+            predicateAndOrderBuilder.toQueryBuilder(false).build(cb, root, criteriaQuery, omitSorting);
         }
         if (queryBuilder != null) {
             appliedTypes.add("queryBuilder");
-            queryBuilder.build(cb, root, criteriaQuery, false);
+            queryBuilder.build(cb, root, criteriaQuery, omitSorting);
         }
         if (appliedTypes.size() > 1) {
             throw new IllegalStateException("Only one of " + String.join(", ", appliedTypes) + " can be set");
@@ -340,7 +335,7 @@ public class Select<T> {
         final CriteriaQuery<Long> q = cb.createQuery(Long.class);
         final Root<T> root = q.from(entityClass);
         final CriteriaQuery<Long> criteriaQuery = q.select(distinct ? cb.countDistinct(root) : cb.count(root));
-        applyWhere(criteriaQuery, cb, root);
+        applyWhere(criteriaQuery, cb, root, true);
         return em.createQuery(criteriaQuery)
                 .getSingleResult();
     }

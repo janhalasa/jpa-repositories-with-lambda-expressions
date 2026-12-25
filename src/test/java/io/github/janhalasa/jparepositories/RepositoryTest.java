@@ -310,6 +310,36 @@ public class RepositoryTest {
 		return Select.from(Vendor.class, em).where((cb, root) -> cb.equal(root.get(Vendor_.name), RENAULT));
 	}
 
+	@Test
+	void givenWhereAndOrder_whenPageAndCount_thenSortedPageAndTotalReturned() {
+		Select<Vendor> select = Select.from(Vendor.class, em).whereAndOrder((cb, root) -> new PredicateAndOrder(
+				cb.like(root.get(Vendor_.name), "%a%"),
+				OrderBy.desc(root.get(Vendor_.id))));
+		assertEquals(11, select.count());
+		ResultPage<Vendor> page = select.page(1, 2);
+		assertEquals(11, page.getTotalCount());
+		assertEquals(List.of(1015L, 1014L), page.getResults().stream().map(Vendor::getId).collect(Collectors.toList()));
+	}
+
+	@Test
+	void givenOrderWithoutPredicate_whenWhereAndOrder_thenAllResultsSorted() {
+		List<Vendor> vendors = Select.from(Vendor.class, em)
+				.whereAndOrder((cb, root) -> new PredicateAndOrder(List.of(OrderBy.desc(root.get(Vendor_.id)))))
+				.list();
+		assertEquals(16, vendors.size());
+		assertEquals(1015L, vendors.get(0).getId());
+	}
+
+	@Test
+	void givenSortingQueryBuilder_whenCount_thenSortingOmitted() {
+		QueryBuilder<Vendor> sortedQuery = (cb, root, query, omitSorting) -> {
+			if (!omitSorting) {
+				query.orderBy(cb.asc(root.get(Vendor_.name)));
+			}
+		};
+		assertEquals(16, Select.from(Vendor.class, em).where(sortedQuery).count());
+	}
+
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {
 		assertEquals(List.of(1L, 2L), modelIds(pageLoader.apply(1)));
 		assertEquals(List.of(3L), modelIds(pageLoader.apply(2)));
