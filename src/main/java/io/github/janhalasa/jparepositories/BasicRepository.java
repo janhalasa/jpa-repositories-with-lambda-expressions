@@ -30,7 +30,6 @@ import java.util.Optional;
 public abstract class BasicRepository<T, P> {
 
 	private Class<T> entityClass;
-	private String entityName;
 	private SingularAttribute<? super T, P> pkField;
 
 	private EntityManager em;
@@ -48,7 +47,6 @@ public abstract class BasicRepository<T, P> {
 			SingularAttribute<? super T, P> pkField) {
 		this.em = em;
 		this.entityClass = entityClass;
-		this.entityName = JpaUtils.getEntityName(entityClass);
 		this.pkField = pkField;
 	}
 
@@ -58,10 +56,6 @@ public abstract class BasicRepository<T, P> {
 
 	protected Class<T> entityClass() {
 		return this.entityClass;
-	}
-
-	protected String entityName() {
-		return this.entityName;
 	}
 
 	protected SingularAttribute<? super T, ?> pkField() {
