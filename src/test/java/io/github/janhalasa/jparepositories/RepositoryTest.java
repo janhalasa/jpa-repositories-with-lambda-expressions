@@ -340,6 +340,13 @@ public class RepositoryTest {
 		assertEquals(16, Select.from(Vendor.class, em).where(sortedQuery).count());
 	}
 
+	@Test
+	void givenEmptyOrder_whenPageWhere_thenFails() {
+		Assertions.assertThrows(
+				IllegalArgumentException.class,
+				() -> carModelRepository.pageWhere((cb, root) -> new PredicateAndOrder(List.of()), 1, 2));
+	}
+
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {
 		assertEquals(List.of(1L, 2L), modelIds(pageLoader.apply(1)));
 		assertEquals(List.of(3L), modelIds(pageLoader.apply(2)));

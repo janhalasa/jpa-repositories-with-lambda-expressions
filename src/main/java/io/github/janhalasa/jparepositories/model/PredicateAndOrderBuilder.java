@@ -22,7 +22,7 @@ public interface PredicateAndOrderBuilder<T> {
                 query.where(predicateAndOrder.getPredicate());
             }
             if (! omitSorting) {
-                if (requireOrdering && predicateAndOrder.getOrders() == null) {
+                if (requireOrdering && (predicateAndOrder.getOrders() == null || predicateAndOrder.getOrders().isEmpty())) {
                     throw new IllegalArgumentException("This query (probably pagination) requires a sort definition " +
                             "to be able to produce repeatable results.");
                 }
