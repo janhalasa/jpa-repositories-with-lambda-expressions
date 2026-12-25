@@ -14,7 +14,10 @@ import jakarta.persistence.NonUniqueResultException;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.From;
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.PluralJoin;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.metamodel.Attribute;
 import org.slf4j.Logger;
@@ -305,19 +308,37 @@ public class Select<T> {
                 .setMaxResults(pageSize)
                 .getResultList();
 
-        final long totalCount = this.count();
+        final long totalCount = this.count(true);
 
         return new ResultPage<>(totalCount, pageNumber, pageSize, resultList);
     }
 
     public long count() {
+        return this.count(false);
+    }
+
+    private long count(boolean ignoreRepeatedEntities) {
         final CriteriaBuilder cb = em.getCriteriaBuilder();
         final CriteriaQuery<Long> q = cb.createQuery(Long.class);
         final Root<T> root = q.from(entityClass);
-        final CriteriaQuery<Long> criteriaQuery = q.select(distinct ? cb.countDistinct(root) : cb.count(root));
-        applyWhere(criteriaQuery, cb, root, true);
-        return em.createQuery(criteriaQuery)
+        applyWhere(q, cb, root, true);
+        // Counting distinct entities is slower, so it's used only when requested or when the where clause may repeat them.
+        final boolean countDistinct = distinct
+                || (ignoreRepeatedEntities && (q.getRoots().size() > 1 || hasMultiplyingJoin(root)));
+        q.select(countDistinct ? cb.countDistinct(root) : cb.count(root));
+        return em.createQuery(q)
                 .getSingleResult();
+    }
+
+    // shortcut: joins created from cb.treat(...) are not visible here, such queries need an explicit distinct()
+    private static boolean hasMultiplyingJoin(From<?, ?> from) {
+        // Object, because Hibernate entity joins don't implement Join. They can match many rows, too.
+        for (Object join : from.getJoins()) {
+            if (!(join instanceof Join) || join instanceof PluralJoin || hasMultiplyingJoin((Join<?, ?>) join)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private EntityGraph<T> createEntityGraph(List<Attribute<T, ?>> nodesToAdd) {

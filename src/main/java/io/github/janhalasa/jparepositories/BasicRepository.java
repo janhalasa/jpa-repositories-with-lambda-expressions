@@ -263,28 +263,12 @@ public abstract class BasicRepository<T, P> {
 	}
 
 	protected ResultPage<T> pageWhere(PagingParams<T> pagingParams) {
-		final int pageNumber = pagingParams.getPageNumber();
-		final int pageSize = pagingParams.getPageSize();
-
-		if (pageNumber < 1) {
-			throw new IllegalArgumentException("Page number must be 1 or higher: " + pageNumber);
-		}
-		if (pageSize < 1) {
-			throw new IllegalArgumentException("Page size must be 1 or higher: " + pageSize);
-		}
-
-		final TypedQuery<T> typedQuery = createTypedQuery(pagingParams.getQueryParams());
-
-		final List<T> resultList = typedQuery
-				.setFirstResult((pageNumber - 1) * pageSize)
-				.setMaxResults(pageSize)
-				.getResultList();
-
-		// Count is always distinct, because we always want to count distinct entities, no matter how JPA composes the SELECT statement.
-		// If there are *ToMany joins applied, the count would be incorrect (higher) without the distinct clause.
-		final long totalCount = this.countWhere(pagingParams.getQueryParams().getQueryBuilder(), true);
-
-		return new ResultPage<>(totalCount, pageNumber, pageSize, resultList);
+		final QueryParams<T> queryParams = pagingParams.getQueryParams();
+		return select()
+				.where(queryParams.getQueryBuilder())
+				.distinct(queryParams.isDistinct())
+				.fetch(queryParams.getResultGraph())
+				.page(pagingParams.getPageNumber(), pagingParams.getPageSize());
 	}
 
 	protected void persist(T entity) {

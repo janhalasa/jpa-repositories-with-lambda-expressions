@@ -22,6 +22,8 @@ import jakarta.persistence.NonUniqueResultException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.Persistence;
 import jakarta.persistence.PersistenceUnitUtil;
+import org.hibernate.query.criteria.JpaEntityJoin;
+import org.hibernate.query.criteria.JpaRoot;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -358,6 +360,52 @@ public class RepositoryTest {
 		QueryBuilder<Vendor> all = (cb, root, query, omitSorting) -> {};
 
 		assertThrows(IllegalStateException.class, () -> Select.from(Vendor.class, em).whereAndOrder(containsA).where(renault).list().size());
+	}
+
+	@Test
+	void givenJoinWithDuplicateRows_whenPageWithoutDistinct_thenTotalCountsEntitiesOnce() {
+		Select<CarModel> select = Select.from(CarModel.class, em)
+				.where((cb, root) -> root.join(CarModel_.cars).get(Car_.color).in("red", "green"))
+				.orderBy(OrderAttr.asc(CarModel_.id));
+		ResultPage<CarModel> page = select.page(1, 10);
+		assertEquals(3, page.getResults().size());
+		assertEquals(3, page.getTotalCount());
+		assertEquals(4, select.count());
+	}
+
+	@Test
+	void givenNestedCollectionJoin_whenPageWithoutDistinct_thenTotalCountsEntitiesOnce() {
+		assertEquals(6, Select.from(Car.class, em)
+				.where((cb, root) -> root.join(Car_.model).join(CarModel_.cars).get(Car_.id).isNotNull())
+				.orderBy(OrderAttr.asc(Car_.id))
+				.page(1, 10)
+				.getTotalCount());
+	}
+
+	@Test
+	void givenSecondRoot_whenPageWithoutDistinct_thenTotalCountsEntitiesOnce() {
+		QueryBuilder<CarModel> secondRoot = (cb, root, query, omitSorting) ->
+				query.where(cb.equal(query.from(Car.class).get(Car_.model), root));
+		assertEquals(3, Select.from(CarModel.class, em).where(secondRoot).page(1, 10).getTotalCount());
+	}
+
+	@Test
+	void givenHibernateEntityJoin_whenPageWithoutDistinct_thenTotalCountsEntitiesOnce() {
+		QueryBuilder<CarModel> entityJoin = (cb, root, query, omitSorting) -> {
+			JpaEntityJoin<Car> car = ((JpaRoot<CarModel>) root).join(Car.class);
+			car.on(cb.equal(car.get(Car_.model), root));
+		};
+		assertEquals(3, Select.from(CarModel.class, em).where(entityJoin).page(1, 10).getTotalCount());
+	}
+
+	@Test
+	void givenJoinWithDuplicateRows_whenPageWhereWithoutDistinct_thenTotalCountsEntitiesOnce() {
+		assertEquals(3, carModelRepository.pageWhere(
+				(cb, root) -> new PredicateAndOrder(
+						root.join(CarModel_.cars).get(Car_.color).in("red", "green"),
+						OrderBy.asc(root.get(CarModel_.id))),
+				1,
+				10).getTotalCount());
 	}
 
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {
