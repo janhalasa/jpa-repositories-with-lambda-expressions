@@ -7,9 +7,9 @@
 	<version>0.9.4-SNAPSHOT</version>
 	<packaging>jar</packaging>
 
-	<name>Pay by Square Java</name>
-	<description>Java library for generating payments QR codes used in Slovakia</description>
-	<url>https://github.com/janhalasa/pay-by-square-java</url>
+	<name>JPA repositories with lambda expressions</name>
+	<description>Lambda expression support for JPA (Java persistence API) Criteria API repositories</description>
+	<url>https://github.com/janhalasa/jpa-repositories-with-lambda-expressions</url>
 	<inceptionYear>2023</inceptionYear>
 	<developers>
 		<developer>
