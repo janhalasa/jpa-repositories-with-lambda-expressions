@@ -3,9 +3,12 @@ package io.github.janhalasa.jparepositories;
 import io.github.janhalasa.jparepositories.entity.Car;
 import io.github.janhalasa.jparepositories.entity.CarModel;
 import io.github.janhalasa.jparepositories.entity.Vendor;
+import io.github.janhalasa.jparepositories.entity.Vendor_;
+import io.github.janhalasa.jparepositories.model.OrderAttr;
 import io.github.janhalasa.jparepositories.repository.CarModelRepository;
 import io.github.janhalasa.jparepositories.repository.CarRepository;
 import io.github.janhalasa.jparepositories.repository.VendorRepository;
+import io.github.janhalasa.jparepositories.select.Select;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.NonUniqueResultException;
@@ -240,6 +243,17 @@ public class RepositoryTest {
 	void whenSelectAll_thenAllResultsReturned() {
 		List<Vendor> vendors = this.vendorRepository.selectAll();
 		assertEquals(16, vendors.size());
+	}
+
+	@Test
+	void givenLimitAndOffset_whenSelect_thenOffsetRowsSkippedAndLimitKept() {
+		List<Long> ids = Select.from(Vendor.class, em)
+				.orderBy(OrderAttr.asc(Vendor_.id))
+				.limit(3)
+				.offset(5)
+				.list()
+				.stream().map(Vendor::getId).collect(Collectors.toList());
+		assertEquals(List.of(1005L, 1006L, 1007L), ids);
 	}
 
 	private void rollback(Runnable runnable) {

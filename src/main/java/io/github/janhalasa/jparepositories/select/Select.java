@@ -122,8 +122,8 @@ public class Select<T> {
         return this;
     }
 
-    public Select<T> offset(int limit) {
-        this.limit = limit;
+    public Select<T> offset(int offset) {
+        this.offset = offset;
         return this;
     }
 
