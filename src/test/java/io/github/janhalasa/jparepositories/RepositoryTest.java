@@ -298,6 +298,17 @@ public class RepositoryTest {
 	}
 
 	@Test
+	void givenQueryBuilderSetsDistinct_whenCount_thenEntitiesCountedOnce() {
+		QueryBuilder<CarModel> distinctQuery = (cb, root, query, omitSorting) -> {
+			query.where(root.join(CarModel_.cars).get(Car_.color).in("red", "green"));
+			query.distinct(true);
+		};
+		assertEquals(3, Select.from(CarModel.class, em).where(distinctQuery).count());
+		assertEquals(4, Select.from(CarModel.class, em).where(distinctQuery).distinct(false).count());
+		assertEquals(3, carModelRepository.countWhere(distinctQuery, false));
+	}
+
+	@Test
 	void whenFetchOnly_thenOnlyGivenAssociationsLoaded() {
 		Vendor vendor = selectRenault().fetchOnly(List.of(Vendor_.models)).single();
 		assertTrue(unitUtil.isLoaded(vendor.getModels()));

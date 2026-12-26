@@ -218,9 +218,10 @@ public abstract class BasicRepository<T, P> {
 		final CriteriaBuilder cb = em().getCriteriaBuilder();
 		final CriteriaQuery<Long> q = cb.createQuery(Long.class);
 		final Root<T> root = q.from(entityClass);
-		final CriteriaQuery<Long> criteriaQuery = q.select(distinct ? cb.countDistinct(root) : cb.count(root));
-		queryBuilder.build(cb, root, criteriaQuery, true);
-		return em.createQuery(criteriaQuery)
+		queryBuilder.build(cb, root, q, true);
+		// The query builder may have requested distinct, too.
+		q.select(distinct || q.isDistinct() ? cb.countDistinct(root) : cb.count(root));
+		return em.createQuery(q)
 				.getSingleResult();
 	}
 

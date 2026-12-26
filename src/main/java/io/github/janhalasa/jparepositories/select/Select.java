@@ -333,7 +333,7 @@ public class Select<T> {
         // Counting distinct entities is slower, so it's used only when requested or when the where clause may repeat them.
         final boolean countDistinct = distinct != null
                 ? distinct
-                : ignoreRepeatedEntities && mayRepeatEntities(q, root);
+                : q.isDistinct() || (ignoreRepeatedEntities && mayRepeatEntities(q, root));
         q.select(countDistinct ? cb.countDistinct(root) : cb.count(root));
         return em.createQuery(q)
                 .getSingleResult();
