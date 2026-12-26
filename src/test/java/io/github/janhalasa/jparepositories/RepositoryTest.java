@@ -370,6 +370,14 @@ public class RepositoryTest {
 	}
 
 	@Test
+	void givenNullPredicate_whenRemoveWhere_thenFailsInsteadOfRemovingEverything() {
+		rollback(() -> {
+			assertThrows(NullPointerException.class, () -> carRepository.removeWhere((cb, root) -> null));
+			assertEquals(6, carRepository.findAll().size());
+		});
+	}
+
+	@Test
 	void whenPersistMergeAndRemove_thenChangesStored() {
 		rollback(() -> {
 			Vendor vendor = new Vendor("Lada");

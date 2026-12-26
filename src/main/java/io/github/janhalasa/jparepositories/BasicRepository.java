@@ -17,6 +17,7 @@ import jakarta.persistence.metamodel.Attribute;
 import jakarta.persistence.metamodel.SingularAttribute;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -256,7 +257,8 @@ public abstract class BasicRepository<T, P> {
 		CriteriaBuilder cb = em().getCriteriaBuilder();
 		CriteriaDelete<T> delete = cb.createCriteriaDelete(this.entityClass());
 		Root<T> root = delete.from(this.entityClass());
-		delete.where(predicateBuilder.build(cb, root));
+		// Without a predicate, the query would delete the whole table.
+		delete.where(Objects.requireNonNull(predicateBuilder.build(cb, root), "predicate"));
 		return em().createQuery(delete).executeUpdate();
 	}
 
