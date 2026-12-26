@@ -455,6 +455,11 @@ public class RepositoryTest {
 	void givenNoQueryBuilder_whenQueried_thenFailsInsteadOfReturningEverything() {
 		assertThrows(NullPointerException.class, () -> carModelRepository.find(null));
 		assertThrows(NullPointerException.class, () -> carModelRepository.countWhere((QueryBuilder<CarModel>) null, false));
+
+		Select<Vendor> select = Select.from(Vendor.class, em);
+		assertThrows(NullPointerException.class, () -> select.where((PredicateBuilder<Vendor>) null));
+		assertThrows(NullPointerException.class, () -> select.where((QueryBuilder<Vendor>) null));
+		assertThrows(NullPointerException.class, () -> select.whereAndOrder(null));
 	}
 
 	@Test

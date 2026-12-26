@@ -22,6 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -70,21 +71,22 @@ public class Select<T> {
         return this;
     }
 
+    // Select without a where clause returns everything, so the where methods must not accept a missing builder.
     public Select<T> where(PredicateBuilder<T> predicateBuilder) {
         verifyNoWhereMethodHasBeenCalled();
-        this.predicateBuilder = predicateBuilder;
+        this.predicateBuilder = Objects.requireNonNull(predicateBuilder, "predicateBuilder");
         return this;
     }
 
     public Select<T> whereAndOrder(PredicateAndOrderBuilder<T> predicateAndOrderBuilder) {
         verifyNoWhereMethodHasBeenCalled();
-        this.predicateAndOrderBuilder = predicateAndOrderBuilder;
+        this.predicateAndOrderBuilder = Objects.requireNonNull(predicateAndOrderBuilder, "predicateAndOrderBuilder");
         return this;
     }
 
     public Select<T> where(QueryBuilder<T> queryBuilder) {
         verifyNoWhereMethodHasBeenCalled();
-        this.queryBuilder = queryBuilder;
+        this.queryBuilder = Objects.requireNonNull(queryBuilder, "queryBuilder");
         return this;
     }
 

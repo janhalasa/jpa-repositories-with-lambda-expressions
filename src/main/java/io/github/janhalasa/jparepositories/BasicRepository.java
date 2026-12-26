@@ -17,7 +17,6 @@ import jakarta.persistence.metamodel.Attribute;
 import jakarta.persistence.metamodel.SingularAttribute;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -63,8 +62,7 @@ public abstract class BasicRepository<T, P> {
 
 	private Select<T> select(QueryParams<T> queryParams) {
 		return select()
-				// Select without a where clause returns everything, so a missing query builder must not get through.
-				.where(Objects.requireNonNull(queryParams.getQueryBuilder(), "queryBuilder"))
+				.where(queryParams.getQueryBuilder())
 				// Not requested means null, because false would turn off distinct set by the query builder
 				// and the detection of joins which repeat entities.
 				.distinct(queryParams.isDistinct() ? true : null)
