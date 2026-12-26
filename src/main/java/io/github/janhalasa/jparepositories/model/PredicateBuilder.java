@@ -5,7 +5,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 /**
- * One method interface meant to be used by la
+ * One method interface meant to be implemented by lambda expressions. It builds the where clause of a query.
  *
  * @author janhalasa
  */

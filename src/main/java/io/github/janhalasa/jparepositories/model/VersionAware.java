@@ -1,7 +1,7 @@
 package io.github.janhalasa.jparepositories.model;
 
 /**
- * Rozhranie pre entity, ktoré sa dajú meniť a podporujú version atribút pre optimistic locking.
+ * Interface for entities which can be modified and have a version attribute for optimistic locking.
  */
 public interface VersionAware {
 

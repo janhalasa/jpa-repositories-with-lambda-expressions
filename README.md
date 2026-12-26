@@ -30,7 +30,7 @@ This API can be used from the repositories described below using the `select()` 
 Example:
 ```java
 public List<Car> findCarsByBrand(String brandName) {
-    Select.from(Car.class, entityManager)
+    return Select.from(Car.class, entityManager)
             .where((cb, root) -> cb.equal(root.get(Car_.brand), brandName))
             .orderBy(OrderAttr.asc(Car_.vin))
             .distinct()
@@ -60,7 +60,7 @@ To create a repository class, extend one of the provided repositories:
 
 * `BasicRepository` - no public methods - just methods you can use to create your custom repository
 * `ReadOnlyRepository` - extends `BasicRepository` and makes some querying methods public.
-* `ReadPersistRepository` - extends `ReadPersistRepository` and makes the `persist` method public. Intended for repositories that don't support updating or removing of entities.
+* `ReadPersistRepository` - extends `ReadOnlyRepository` and makes the `persist` method public. Intended for repositories that don't support updating or removing of entities.
 * `CrudRepository` - extends `ReadPersistRepository` and makes `merge` nad `remove` methods public.
 * `VersionAwareCrudRepository` - extends `CrudRepository` and adds load methods with an extra `expectedVersion` parameter.
 
