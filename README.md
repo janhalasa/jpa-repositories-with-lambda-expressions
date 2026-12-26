@@ -9,13 +9,15 @@ The resulting code is short, type safe and easy to read.
 
 ## Usage ##
 
+Latest release [![Latest release](https://img.shields.io/github/v/release/janhalasa/jpa-repositories-with-lambda-expressions)](https://github.com/janhalasa/jpa-repositories-with-lambda-expressions/releases/latest)
+
 Add the library as a Maven dependency:
 
 ```xml
 <dependency>
     <artifactId>jpa-repositories-with-lambda-expressions</artifactId>
     <groupId>io.github.janhalasa</groupId>
-    <version>0.9.3</version>
+    <version>...</version>
 </dependency>
 ```
 
