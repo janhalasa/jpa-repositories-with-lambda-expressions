@@ -35,6 +35,8 @@
 	<properties>
 		<java.version>11</java.version>
 		<maven.compiler.release>11</maven.compiler.release>
+		<!-- Since Java 23, the metamodel used by tests is not generated without this -->
+		<maven.compiler.proc>full</maven.compiler.proc>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<gpg.keyname>9A6E8FC7E1AB9A3056C31E9D798CB8A32207B068</gpg.keyname>
 
