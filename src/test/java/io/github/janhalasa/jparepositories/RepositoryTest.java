@@ -380,6 +380,19 @@ public class RepositoryTest {
 	}
 
 	@Test
+	void givenGroupBy_whenCountOrPage_thenFailsInsteadOfReturningWrongTotal() {
+		QueryBuilder<CarModel> moreThanOneCar = (cb, root, query, omitSorting) -> {
+			Join<CarModel, Car> car = root.join(CarModel_.cars);
+			query.groupBy(root.get(CarModel_.id), root.get(CarModel_.name), root.get(CarModel_.vendor));
+			query.having(cb.gt(cb.count(car), 1));
+		};
+		assertEquals(2, Select.from(CarModel.class, em).where(moreThanOneCar).list().size());
+		assertThrows(IllegalStateException.class, () -> Select.from(CarModel.class, em).where(moreThanOneCar).count());
+		assertThrows(IllegalStateException.class, () -> Select.from(CarModel.class, em).where(moreThanOneCar).page(1, 10));
+		assertThrows(IllegalStateException.class, () -> carModelRepository.countWhere(moreThanOneCar, false));
+	}
+
+	@Test
 	void givenEmptyOrder_whenPageWhere_thenFails() {
 		Assertions.assertThrows(
 				IllegalArgumentException.class,

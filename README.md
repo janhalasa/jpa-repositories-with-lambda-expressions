@@ -146,6 +146,9 @@ a `distinct` query sorted by a column of a joined table. In such a case, use an 
 or turn the detection off with `select()...distinct(false).page(...)`, but then entities may be repeated or missing
 in pages and the total count may be higher.
 
+Pagination and counting don't support queries with `groupBy` and throw an `IllegalStateException` for them, because
+the database would return a count for each group instead of the total. Use a subquery in the where clause instead.
+
 ### Lazy assotiation loading ###
 
 The API supports lazy assotiation loading using entity graphs. Both `jakarta.persistence.loadgraph` and `jakarta.persistence.fetchgraph`)

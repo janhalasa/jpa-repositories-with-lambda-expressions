@@ -331,6 +331,10 @@ public class Select<T> {
         final CriteriaQuery<Long> q = cb.createQuery(Long.class);
         final Root<T> root = q.from(entityClass);
         applyWhere(q, cb, root, true);
+        if (!q.getGroupList().isEmpty()) {
+            // The query would return a count for each group instead of the total.
+            throw new IllegalStateException("Counting and pagination don't support groupBy, use a subquery instead.");
+        }
         // Counting distinct entities is slower, so it's used only when requested or when the where clause may repeat them.
         final boolean countDistinct = distinct != null
                 ? distinct
