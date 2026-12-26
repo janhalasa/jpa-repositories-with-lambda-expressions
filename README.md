@@ -139,14 +139,27 @@ There are no public pagination methods exposed in any of the predefined reposito
 since pagination requires a custom order. The primary key could be used by default (it would also ensure a stable order),
 but this functionality is not there at the moment.
 
+##### How to avoid duplicate entities
+
 A join to a collection (for example from a vendor to its models) can return the same entity in several rows, which would
 make pages incomplete and the total count too high. Pagination detects such joins in the where clause and automatically
 uses `distinct` for both the page and the count query. Other queries are not affected, so they don't pay for a `distinct`
-they don't need. Joins created using `cb.treat(...)` and collection paths without a join, such as
-`root.get("cars").get("color")`, are not detected, so request `distinct` explicitly for them. Many databases reject
-a `distinct` query sorted by a column of a joined table. In such a case, use an `exists` subquery instead of the join,
-or turn the detection off with `select()...distinct(false).page(...)`, but then entities may be repeated or missing
-in pages and the total count may be higher.
+they don't need.
+
+The following joins are not detected. If they can match several rows for an entity, request `distinct` explicitly, for
+example with `select()...distinct().page(...)`. Otherwise, entities may be repeated or missing in pages and the total
+count may be higher:
+* joins which don't follow an entity attribute, because Hibernate 7 and later doesn't return them from `getJoins()`.
+  These are entity joins, such as `root.join(Car.class)`, and Hibernate's cross joins and joins to subqueries, CTEs,
+  functions and arrays,
+* joins created using `cb.treat(...)`,
+* collection paths without a join, such as `root.get("cars").get("color")`.
+
+Many databases reject a `distinct` query sorted by a column of a joined table. In such a case, use an `exists` subquery
+instead of the join, or turn the detection off with `select()...distinct(false).page(...)`, but then entities may be
+repeated or missing in pages and the total count may be higher.
+
+##### Fetching associations
 
 Don't fetch collections (to-many associations) in a paged query, whether by a `ResultGraph`, a `Fetcher`, `fetchOnly`
 or `fetchExtra`. Hibernate then leaves the row limit out of the SQL query, loads all matching rows and cuts the page

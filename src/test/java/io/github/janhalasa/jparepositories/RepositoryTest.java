@@ -529,12 +529,12 @@ public class RepositoryTest {
 	}
 
 	@Test
-	void givenHibernateEntityJoin_whenPageWithoutDistinct_thenTotalCountsEntitiesOnce() {
+	void givenHibernateEntityJoin_whenDistinctPage_thenTotalCountsEntitiesOnce() {
 		QueryBuilder<CarModel> entityJoin = (cb, root, query, omitSorting) -> {
 			JpaEntityJoin<CarModel, Car> car = ((JpaRoot<CarModel>) root).join(Car.class);
 			car.on(cb.equal(car.get(Car_.model), root));
 		};
-		assertEquals(3, Select.from(CarModel.class, em).where(entityJoin).page(1, 10).getTotalCount());
+		assertEquals(3, Select.from(CarModel.class, em).where(entityJoin).distinct().page(1, 10).getTotalCount());
 	}
 
 	@Test

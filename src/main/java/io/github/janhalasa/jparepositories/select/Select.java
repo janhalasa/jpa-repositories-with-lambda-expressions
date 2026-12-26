@@ -65,6 +65,9 @@ public class Select<T> {
      *                 (default), only {@link #page} uses distinct, and only if the where clause contains a join which
      *                 may repeat entities. Use {@code false} to turn that off, for example to sort by a column
      *                 of a joined table, but then pages may repeat or miss entities and the total may be higher.
+     *                 Joins which don't follow an entity attribute (such as {@code root.join(Car.class)}), joins created
+     *                 from {@code cb.treat(...)} and collection paths without a join are not detected, use {@code true}
+     *                 if they may repeat entities.
      */
     public Select<T> distinct(Boolean distinct) {
         this.distinct = distinct;
@@ -362,7 +365,8 @@ public class Select<T> {
         return criteriaQuery.getRoots().size() > 1 || hasMultiplyingJoin(root);
     }
 
-    // shortcut: joins created from cb.treat(...) are not visible here, such queries need an explicit distinct()
+    // shortcut: joins created from cb.treat(...) and, since Hibernate 7, joins without an attribute (e.g. entity joins)
+    // are not visible here, such queries need an explicit distinct()
     private static boolean hasMultiplyingJoin(From<?, ?> from) {
         // Object, because Hibernate 6 entity joins don't implement Join. They can match many rows, too.
         for (Object join : from.getJoins()) {
@@ -370,18 +374,7 @@ public class Select<T> {
                 return true;
             }
         }
-        return hasHiddenJoin(from);
-    }
-
-    // Since Hibernate 7, getJoins() leaves out entity joins and others without an attribute. JPA has no other way to get
-    // them and the library doesn't depend on Hibernate, hence the reflection.
-    private static boolean hasHiddenJoin(From<?, ?> from) {
-        try {
-            final List<?> joins = (List<?>) from.getClass().getMethod("getSqmJoins").invoke(from);
-            return joins.stream().anyMatch(join -> !(join instanceof Join) || ((Join<?, ?>) join).getAttribute() == null);
-        } catch (ReflectiveOperationException e) {
-            return false; // Not Hibernate
-        }
+        return false;
     }
 
     private EntityGraph<T> createEntityGraph(List<? extends Attribute<? super T, ?>> nodesToAdd) {
