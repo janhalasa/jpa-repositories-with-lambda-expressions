@@ -50,6 +50,8 @@ Fetching of associations in JPA criteria API requires access to the `Root` objec
 The `Select` class allows few ways how to do it:
 * Using an entity graph with the `Select::fetch(ResultGraph<T> resultGraph)` method. To create a graph, one needs an `EntityManager`, it's API is hard to read, and it's not possible to define a graph deeper than 2.
 * Using the `Fetcher` class with `Select::fetch(Fetcher fetcher)` method. `Fetcher` is a functional interface. It provides `Root` object as a parameter, which can be used to fetch anything. It's easy to reuse it, and it doesn't need `EntityManager` to be created.
+  `root.fetch(attribute)` is an inner join, so entities without the association are left out of the results. If it can be
+  missing, use `root.fetch(attribute, JoinType.LEFT)`.
 * Using simple attributes of the root entity with methods `fetchOnly(List<? extends Attribute<? super T, ?>> nodesToFetch)` and `fetchExtra(List<? extends Attribute<? super T, ?>> nodesToFetch)`. This way is easy to use, but allows fetching only direct associations of the root entity.
 
 ## Repositories ##
@@ -149,7 +151,8 @@ in pages and the total count may be higher.
 Don't fetch collections (to-many associations) in a paged query, whether by a `ResultGraph`, a `Fetcher`, `fetchOnly`
 or `fetchExtra`. Hibernate then leaves the row limit out of the SQL query, loads all matching rows and cuts the page
 in memory (it logs the warning `HHH90003004`), which may exhaust the memory for large tables. Fetching to-one
-associations is fine. These Hibernate settings help:
+associations is fine, but if they are optional, a `Fetcher` must use `JoinType.LEFT`. Otherwise, entities without
+the association are missing in pages, but still included in the total count. These Hibernate settings help:
 * `hibernate.default_batch_fetch_size`, for example `50`, loads lazy collections of many entities with a single query,
   so the page can be loaded without them and they are read when first accessed.
 * `hibernate.query.fail_on_pagination_over_collection_fetch=true` throws an exception instead of cutting the page

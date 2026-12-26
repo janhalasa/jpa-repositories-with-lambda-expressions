@@ -303,7 +303,9 @@ public class Select<T> {
      * <p>
      * Don't fetch collections (to-many associations) in a paged query, no matter which fetch method is used. Hibernate
      * then loads all matching rows and cuts the page in memory, which may exhaust it. Load the collections lazily
-     * in batches instead, see {@code hibernate.default_batch_fetch_size}. Fetching to-one associations is fine.
+     * in batches instead, see {@code hibernate.default_batch_fetch_size}. Fetching to-one associations is fine,
+     * but a {@link Fetcher} must use {@code JoinType.LEFT} for optional ones. Otherwise, entities without
+     * the association are missing in pages, but still included in the total count.
      *
      * @param pageNumber number of the page, starting with 1
      * @param pageSize maximum number of entities in the page

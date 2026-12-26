@@ -4,6 +4,8 @@ import io.github.janhalasa.jparepositories.entity.Car;
 import io.github.janhalasa.jparepositories.entity.CarModel;
 import io.github.janhalasa.jparepositories.entity.CarModel_;
 import io.github.janhalasa.jparepositories.entity.Car_;
+import io.github.janhalasa.jparepositories.entity.ManufacturingPlant;
+import io.github.janhalasa.jparepositories.entity.ManufacturingPlant_;
 import io.github.janhalasa.jparepositories.entity.Vendor;
 import io.github.janhalasa.jparepositories.entity.Vendor_;
 import io.github.janhalasa.jparepositories.model.Fetcher;
@@ -25,6 +27,7 @@ import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.Persistence;
 import jakarta.persistence.PersistenceUnitUtil;
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import org.hibernate.query.criteria.JpaEntityJoin;
 import org.hibernate.query.criteria.JpaRoot;
 import org.junit.jupiter.api.Assertions;
@@ -343,6 +346,17 @@ public class RepositoryTest {
 	void whenFetcher_thenGivenAssociationLoaded() {
 		Fetcher<Vendor> models = root -> root.fetch(Vendor_.models);
 		assertTrue(unitUtil.isLoaded(selectRenault().fetch(models).single().getModels()));
+	}
+
+	@Test
+	void givenMissingToOneAssociation_whenPageWithLeftFetch_thenEntitiesKept() {
+		// Plants in the test data have no vendor.
+		ResultPage<ManufacturingPlant> page = Select.from(ManufacturingPlant.class, em)
+				.orderBy(OrderAttr.asc(ManufacturingPlant_.id))
+				.fetch((Fetcher<ManufacturingPlant>) root -> root.fetch(ManufacturingPlant_.vendor, JoinType.LEFT))
+				.page(1, 10);
+		assertEquals(2, page.getResults().size());
+		assertEquals(2, page.getTotalCount());
 	}
 
 	@Test
