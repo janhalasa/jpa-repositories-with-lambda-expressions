@@ -30,7 +30,10 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import org.hibernate.query.criteria.JpaEntityJoin;
 import org.hibernate.query.criteria.JpaRoot;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +56,8 @@ public class RepositoryTest {
 
 	private static final String RENAULT = "Renault";
 
+	private static EntityManagerFactory entityManagerFactory;
+
 	private EntityManager em;
 	private PersistenceUnitUtil unitUtil;
 
@@ -60,17 +65,29 @@ public class RepositoryTest {
 	private CarRepository carRepository;
 	private CarModelRepository carModelRepository;
 
+	@BeforeAll
+	static void beforeAll() {
+		entityManagerFactory = Persistence.createEntityManagerFactory("default");
+	}
+
+	@AfterAll
+	static void afterAll() {
+		entityManagerFactory.close();
+	}
+
 	@BeforeEach
 	void beforeEach() {
-		if (this.em == null) {
-			EntityManagerFactory entityManagerFactory = Persistence.createEntityManagerFactory("default");
-			this.em = entityManagerFactory.createEntityManager();
-			this.unitUtil = em.getEntityManagerFactory().getPersistenceUnitUtil();
+		this.em = entityManagerFactory.createEntityManager();
+		this.unitUtil = entityManagerFactory.getPersistenceUnitUtil();
 
-			this.vendorRepository = new VendorRepository(this.em);
-			this.carRepository = new CarRepository(this.em);
-			this.carModelRepository = new CarModelRepository(this.em);
-		}
+		this.vendorRepository = new VendorRepository(this.em);
+		this.carRepository = new CarRepository(this.em);
+		this.carModelRepository = new CarModelRepository(this.em);
+	}
+
+	@AfterEach
+	void afterEach() {
+		this.em.close();
 	}
 
 	@Test
