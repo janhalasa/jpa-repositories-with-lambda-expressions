@@ -137,6 +137,15 @@ There are no public pagination methods exposed in any of the predefined reposito
 since pagination requires a custom order. The primary key could be used by default (it would also ensure a stable order),
 but this functionality is not there at the moment.
 
+A join to a collection (for example from a vendor to its models) can return the same entity in several rows, which would
+make pages incomplete and the total count too high. Pagination detects such joins in the where clause and automatically
+uses `distinct` for both the page and the count query. Other queries are not affected, so they don't pay for a `distinct`
+they don't need. Joins created using `cb.treat(...)` and collection paths without a join, such as
+`root.get("cars").get("color")`, are not detected, so request `distinct` explicitly for them. Many databases reject
+a `distinct` query sorted by a column of a joined table. In such a case, use an `exists` subquery instead of the join,
+or turn the detection off with `select()...distinct(false).page(...)`, but then entities may be repeated or missing
+in pages and the total count may be higher.
+
 ### Lazy assotiation loading ###
 
 The API supports lazy assotiation loading using entity graphs. Both `jakarta.persistence.loadgraph` and `jakarta.persistence.fetchgraph`)

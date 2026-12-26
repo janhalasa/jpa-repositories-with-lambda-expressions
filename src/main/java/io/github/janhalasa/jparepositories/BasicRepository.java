@@ -266,7 +266,8 @@ public abstract class BasicRepository<T, P> {
 		final QueryParams<T> queryParams = pagingParams.getQueryParams();
 		return select()
 				.where(queryParams.getQueryBuilder())
-				.distinct(queryParams.isDistinct())
+				// Not requested means null, because false would turn off the detection of joins which repeat entities.
+				.distinct(queryParams.isDistinct() ? true : null)
 				.fetch(queryParams.getResultGraph())
 				.page(pagingParams.getPageNumber(), pagingParams.getPageSize());
 	}

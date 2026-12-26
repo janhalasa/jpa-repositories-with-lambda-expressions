@@ -22,6 +22,7 @@ import jakarta.persistence.NonUniqueResultException;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.Persistence;
 import jakarta.persistence.PersistenceUnitUtil;
+import jakarta.persistence.criteria.Join;
 import org.hibernate.query.criteria.JpaEntityJoin;
 import org.hibernate.query.criteria.JpaRoot;
 import org.junit.jupiter.api.Assertions;
@@ -433,6 +434,31 @@ public class RepositoryTest {
 				.page(1, 2);
 		assertEquals(List.of(6L, 4L), page.getResults().stream().map(Car::getId).collect(Collectors.toList()));
 		assertEquals(6, page.getTotalCount());
+	}
+
+	@Test
+	void givenDistinctFalse_whenPageWithDuplicateRows_thenDistinctNotApplied() {
+		// H2 rejects DISTINCT when sorting by a column of a joined table.
+		ResultPage<CarModel> page = Select.from(CarModel.class, em)
+				.whereAndOrder((cb, root) -> {
+					Join<CarModel, Car> car = root.join(CarModel_.cars);
+					return new PredicateAndOrder(car.get(Car_.color).in("red", "green"), OrderBy.asc(car.get(Car_.id)));
+				})
+				.distinct(false)
+				.page(1, 2);
+		assertEquals(List.of(1L), modelIds(page));
+		assertEquals(4, page.getTotalCount());
+	}
+
+	@Test
+	void givenQueryBuilderSetsDistinct_whenDistinctFalse_thenDistinctTurnedOff() {
+		QueryBuilder<CarModel> distinctQuery = (cb, root, query, omitSorting) -> {
+			query.where(root.join(CarModel_.cars).get(Car_.color).in("red", "green"));
+			query.orderBy(cb.asc(root.get(CarModel_.id)));
+			query.distinct(true);
+		};
+		// The first two rows belong to the same model.
+		assertEquals(1, Select.from(CarModel.class, em).where(distinctQuery).distinct(false).limit(2).list().size());
 	}
 
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {

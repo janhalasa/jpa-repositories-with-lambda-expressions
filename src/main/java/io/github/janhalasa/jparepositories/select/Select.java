@@ -33,7 +33,7 @@ public class Select<T> {
 
     private final Class<T> entityClass;
     private final EntityManager em;
-    private boolean distinct = false;
+    private Boolean distinct = null;
     private PredicateBuilder<T> predicateBuilder = null;
     private PredicateAndOrderBuilder<T> predicateAndOrderBuilder = null;
     private QueryBuilder<T> queryBuilder = null;
@@ -60,9 +60,14 @@ public class Select<T> {
     }
 
     /**
-     * This method is for methods with distinct as a parameter.
+     * Sets whether the query, including its count, is distinct.
+     *
+     * @param distinct {@code true} forces a distinct query, {@code false} forces a non-distinct one. With {@code null}
+     *                 (default), only {@link #page} uses distinct, and only if the where clause contains a join which
+     *                 may repeat entities. Use {@code false} to turn that off, for example to sort by a column
+     *                 of a joined table, but then pages may repeat or miss entities and the total may be higher.
      */
-    public Select<T> distinct(boolean distinct) {
+    public Select<T> distinct(Boolean distinct) {
         this.distinct = distinct;
         return this;
     }
@@ -232,7 +237,9 @@ public class Select<T> {
 
         // Must be set before creating a TypedQuery, otherwise it has no effect.
         // The database cuts pages by rows, so repeated entities would make pages incomplete.
-        if (distinct || (paging && mayRepeatEntities(criteriaQuery, root))) {
+        if (distinct != null) {
+            criteriaQuery.distinct(distinct);
+        } else if (paging && mayRepeatEntities(criteriaQuery, root)) {
             criteriaQuery.distinct(true);
         }
 
@@ -324,8 +331,9 @@ public class Select<T> {
         final Root<T> root = q.from(entityClass);
         applyWhere(q, cb, root, true);
         // Counting distinct entities is slower, so it's used only when requested or when the where clause may repeat them.
-        final boolean countDistinct = distinct
-                || (ignoreRepeatedEntities && mayRepeatEntities(q, root));
+        final boolean countDistinct = distinct != null
+                ? distinct
+                : ignoreRepeatedEntities && mayRepeatEntities(q, root);
         q.select(countDistinct ? cb.countDistinct(root) : cb.count(root));
         return em.createQuery(q)
                 .getSingleResult();
