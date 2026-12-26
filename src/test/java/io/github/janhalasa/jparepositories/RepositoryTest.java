@@ -12,6 +12,7 @@ import io.github.janhalasa.jparepositories.model.PredicateAndOrder;
 import io.github.janhalasa.jparepositories.model.PredicateAndOrderBuilder;
 import io.github.janhalasa.jparepositories.model.PredicateBuilder;
 import io.github.janhalasa.jparepositories.model.QueryBuilder;
+import io.github.janhalasa.jparepositories.model.ResultGraph;
 import io.github.janhalasa.jparepositories.repository.CarModelRepository;
 import io.github.janhalasa.jparepositories.repository.CarRepository;
 import io.github.janhalasa.jparepositories.repository.VendorRepository;
@@ -320,6 +321,21 @@ public class RepositoryTest {
 		Vendor vendor = selectRenault().fetchExtra(List.of(Vendor_.models)).single();
 		assertTrue(unitUtil.isLoaded(vendor.getModels()));
 		assertTrue(unitUtil.isLoaded(vendor.getManufacturingPlants()));
+	}
+
+	@Test
+	void givenInheritedAttribute_whenFetched_thenLoaded() {
+		assertFalse(unitUtil.isLoaded(selectRenault().single().getTags()));
+		em.clear();
+		assertTrue(unitUtil.isLoaded(selectRenault().fetchOnly(List.of(Vendor_.tags)).single().getTags()));
+		em.clear();
+		Vendor vendor = selectRenault().fetchExtra(List.of(Vendor_.tags, Vendor_.models)).single();
+		assertTrue(unitUtil.isLoaded(vendor.getTags()));
+		assertTrue(unitUtil.isLoaded(vendor.getModels()));
+		em.clear();
+		ResultGraph<Vendor> graph = ResultGraph.specifiedAssociationsOnly(
+				vendorRepository.createEntityGraph(List.of(Vendor_.tags)));
+		assertTrue(unitUtil.isLoaded(vendorRepository.loadByPk(1000L, graph).getTags()));
 	}
 
 	private Select<Vendor> selectRenault() {

@@ -37,7 +37,7 @@ public class Select<T> {
     private QueryBuilder<T> queryBuilder = null;
     private List<OrderAttr<T>> orderAttrs;
     private ResultGraph<T> resultGraph = null;
-    private List<Attribute<T, ?>> nodesToFetch;
+    private List<? extends Attribute<? super T, ?>> nodesToFetch;
     private boolean nodesToFetchOnly = false;
     private Fetcher<T> fetcher;
     private Integer limit = null;
@@ -167,7 +167,7 @@ public class Select<T> {
      *                     define specific nodes in the entity graph to include in the fetch operation.
      * @return the current instance of `Select&lt;T&gt;`, enabling method chaining.
      */
-    public Select<T> fetchOnly(List<Attribute<T, ?>> nodesToFetch) {
+    public Select<T> fetchOnly(List<? extends Attribute<? super T, ?>> nodesToFetch) {
         if (this.resultGraph != null) {
             LOGGER.warn("Overriding previously defined result graph");
             this.resultGraph = null;
@@ -189,7 +189,7 @@ public class Select<T> {
      *                     These attributes define specific nodes in the entity graph to be fetched.
      * @return the current instance of `Select&lt;T&gt;` for method chaining.
      */
-    public Select<T> fetchExtra(List<Attribute<T, ?>> nodesToFetch) {
+    public Select<T> fetchExtra(List<? extends Attribute<? super T, ?>> nodesToFetch) {
         if (this.resultGraph != null) {
             LOGGER.warn("Overriding previously defined result graph");
             this.resultGraph = null;
@@ -369,9 +369,10 @@ public class Select<T> {
         return false;
     }
 
-    private EntityGraph<T> createEntityGraph(List<Attribute<T, ?>> nodesToAdd) {
+    private EntityGraph<T> createEntityGraph(List<? extends Attribute<? super T, ?>> nodesToAdd) {
         EntityGraph<T> eg = em.createEntityGraph(entityClass);
-        nodesToAdd.forEach(eg::addAttributeNodes);
+        // By name, because the typed method doesn't accept attributes inherited from a superclass.
+        nodesToAdd.forEach(attribute -> eg.addAttributeNodes(attribute.getName()));
         return eg;
     }
 }

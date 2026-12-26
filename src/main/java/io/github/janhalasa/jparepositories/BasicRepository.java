@@ -77,9 +77,10 @@ public abstract class BasicRepository<T, P> {
 		return select(new QueryParams<>(queryBuilder, resultGraph, false)).createQuery();
 	}
 
-	protected EntityGraph<T> createEntityGraph(List<Attribute<T, ?>> nodesToAdd) {
+	protected EntityGraph<T> createEntityGraph(List<? extends Attribute<? super T, ?>> nodesToAdd) {
 		EntityGraph<T> eg = em().createEntityGraph(entityClass);
-		nodesToAdd.forEach(eg::addAttributeNodes);
+		// By name, because the typed method doesn't accept attributes inherited from a superclass.
+		nodesToAdd.forEach(attribute -> eg.addAttributeNodes(attribute.getName()));
 		return eg;
 	}
 
