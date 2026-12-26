@@ -308,11 +308,15 @@ public class Select<T> {
         if (pageSize < 1) {
             throw new IllegalArgumentException("Page size must be 1 or higher: " + pageSize);
         }
+        final long firstResult = (pageNumber - 1L) * pageSize;
+        if (firstResult > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Page number is too high: " + pageNumber + " (page size " + pageSize + ")");
+        }
 
         final TypedQuery<T> typedQuery = this.createQuery(true);
 
         final List<T> resultList = typedQuery
-                .setFirstResult((pageNumber - 1) * pageSize)
+                .setFirstResult((int) firstResult)
                 .setMaxResults(pageSize)
                 .getResultList();
 

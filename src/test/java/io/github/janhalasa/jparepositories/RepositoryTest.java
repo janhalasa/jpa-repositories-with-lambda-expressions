@@ -357,6 +357,15 @@ public class RepositoryTest {
 	}
 
 	@Test
+	void givenTooHighPageNumber_whenPage_thenFails() {
+		Select<Vendor> select = Select.from(Vendor.class, em).orderBy(OrderAttr.asc(Vendor_.id));
+		// As an int, the offset would overflow to 4 and a page from the start of the table would be returned.
+		assertThrows(IllegalArgumentException.class, () -> select.page(42_949_674, 100));
+		// The highest possible offset still works.
+		assertEquals(List.of(), select.page(Integer.MAX_VALUE, 1).getResults());
+	}
+
+	@Test
 	void givenEmptyOrder_whenPageWhere_thenFails() {
 		Assertions.assertThrows(
 				IllegalArgumentException.class,
