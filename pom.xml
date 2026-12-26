@@ -35,13 +35,14 @@
 	<properties>
 		<java.version>11</java.version>
 		<maven.compiler.release>11</maven.compiler.release>
+		<!-- Hibernate 7, used only by tests, requires Java 17 -->
+		<maven.compiler.testRelease>17</maven.compiler.testRelease>
 		<!-- Since Java 23, the metamodel used by tests is not generated without this -->
 		<maven.compiler.proc>full</maven.compiler.proc>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<gpg.keyname>9A6E8FC7E1AB9A3056C31E9D798CB8A32207B068</gpg.keyname>
 
-		<hibernate.version>6.2.22.Final</hibernate.version>
-		<hibernate-jpamodelgen.version>6.2.22.Final</hibernate-jpamodelgen.version>
+		<hibernate.version>7.4.18.Final</hibernate.version>
 	</properties>
 
 	<scm>
@@ -52,16 +53,18 @@
 	</scm>
 	
 	<dependencies>
+		<!-- Provided, so that applications use the version of their JPA provider. Version 3.2 requires Java 17. -->
 		<dependency>
 			<groupId>jakarta.persistence</groupId>
 			<artifactId>jakarta.persistence-api</artifactId>
-			<version>3.1.0</version>
+			<version>3.2.0</version>
+			<scope>provided</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.hibernate.orm</groupId>
-			<artifactId>hibernate-jpamodelgen</artifactId>
-			<version>${hibernate-jpamodelgen.version}</version>
-			<scope>provided</scope>
+			<artifactId>hibernate-processor</artifactId>
+			<version>${hibernate.version}</version>
+			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>jakarta.transaction</groupId>
@@ -77,6 +80,13 @@
 		<dependency>
 			<groupId>org.hibernate.orm</groupId>
 			<artifactId>hibernate-core</artifactId>
+			<version>${hibernate.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<!-- Discovers entity classes, not part of hibernate-core anymore -->
+		<dependency>
+			<groupId>org.hibernate.orm</groupId>
+			<artifactId>hibernate-scan-jandex</artifactId>
 			<version>${hibernate.version}</version>
 			<scope>test</scope>
 		</dependency>

@@ -364,13 +364,24 @@ public class Select<T> {
 
     // shortcut: joins created from cb.treat(...) are not visible here, such queries need an explicit distinct()
     private static boolean hasMultiplyingJoin(From<?, ?> from) {
-        // Object, because Hibernate entity joins don't implement Join. They can match many rows, too.
+        // Object, because Hibernate 6 entity joins don't implement Join. They can match many rows, too.
         for (Object join : from.getJoins()) {
             if (!(join instanceof Join) || join instanceof PluralJoin || hasMultiplyingJoin((Join<?, ?>) join)) {
                 return true;
             }
         }
-        return false;
+        return hasHiddenJoin(from);
+    }
+
+    // Since Hibernate 7, getJoins() leaves out entity joins and others without an attribute. JPA has no other way to get
+    // them and the library doesn't depend on Hibernate, hence the reflection.
+    private static boolean hasHiddenJoin(From<?, ?> from) {
+        try {
+            final List<?> joins = (List<?>) from.getClass().getMethod("getSqmJoins").invoke(from);
+            return joins.stream().anyMatch(join -> !(join instanceof Join) || ((Join<?, ?>) join).getAttribute() == null);
+        } catch (ReflectiveOperationException e) {
+            return false; // Not Hibernate
+        }
     }
 
     private EntityGraph<T> createEntityGraph(List<? extends Attribute<? super T, ?>> nodesToAdd) {
