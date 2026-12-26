@@ -203,7 +203,7 @@ public class Select<T> {
         return this.createQuery(false);
     }
 
-    private TypedQuery<T> createQuery(boolean warnIfNoOrdering) {
+    private TypedQuery<T> createQuery(boolean paging) {
         final CriteriaBuilder cb = em.getCriteriaBuilder();
         final CriteriaQuery<T> q = cb.createQuery(entityClass);
         final Root<T> root = q.from(entityClass);
@@ -221,7 +221,7 @@ public class Select<T> {
             criteriaQuery.orderBy(buildOrderBy(orderBys, cb));
         }
 
-        if (warnIfNoOrdering && (criteriaQuery.getOrderList() == null || criteriaQuery.getOrderList().isEmpty())) {
+        if (paging && (criteriaQuery.getOrderList() == null || criteriaQuery.getOrderList().isEmpty())) {
             LOGGER.warn("No ordering set. This may lead to unpredicable page results.");
         }
 
@@ -231,7 +231,8 @@ public class Select<T> {
         }
 
         // Must be set before creating a TypedQuery, otherwise it has no effect.
-        if (distinct) {
+        // The database cuts pages by rows, so repeated entities would make pages incomplete.
+        if (distinct || (paging && mayRepeatEntities(criteriaQuery, root))) {
             criteriaQuery.distinct(true);
         }
 
@@ -324,10 +325,14 @@ public class Select<T> {
         applyWhere(q, cb, root, true);
         // Counting distinct entities is slower, so it's used only when requested or when the where clause may repeat them.
         final boolean countDistinct = distinct
-                || (ignoreRepeatedEntities && (q.getRoots().size() > 1 || hasMultiplyingJoin(root)));
+                || (ignoreRepeatedEntities && mayRepeatEntities(q, root));
         q.select(countDistinct ? cb.countDistinct(root) : cb.count(root));
         return em.createQuery(q)
                 .getSingleResult();
+    }
+
+    private static boolean mayRepeatEntities(CriteriaQuery<?> criteriaQuery, Root<?> root) {
+        return criteriaQuery.getRoots().size() > 1 || hasMultiplyingJoin(root);
     }
 
     // shortcut: joins created from cb.treat(...) are not visible here, such queries need an explicit distinct()

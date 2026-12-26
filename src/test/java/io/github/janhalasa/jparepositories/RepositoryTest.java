@@ -408,6 +408,33 @@ public class RepositoryTest {
 				10).getTotalCount());
 	}
 
+	@Test
+	void givenJoinWithDuplicateRows_whenPageWithoutDistinct_thenPagesAreFull() {
+		PredicateBuilder<CarModel> redOrGreen = (cb, root) ->
+				root.join(CarModel_.cars).get(Car_.color).in("red", "green");
+
+		assertPages(pageNumber -> Select.from(CarModel.class, em)
+				.where(redOrGreen)
+				.orderBy(OrderAttr.asc(CarModel_.id))
+				.page(pageNumber, 2));
+		assertPages(pageNumber -> carModelRepository.pageWhere(
+				(cb, root) -> new PredicateAndOrder(redOrGreen.build(cb, root), OrderBy.asc(root.get(CarModel_.id))),
+				pageNumber,
+				2));
+	}
+
+	@Test
+	void givenOrderByToOneJoin_whenPage_thenDistinctNotApplied() {
+		// H2 rejects DISTINCT when sorting by a column of a joined table.
+		ResultPage<Car> page = Select.from(Car.class, em)
+				.whereAndOrder((cb, root) -> new PredicateAndOrder(List.of(
+						OrderBy.asc(root.join(Car_.model).get(CarModel_.name)),
+						OrderBy.asc(root.get(Car_.id)))))
+				.page(1, 2);
+		assertEquals(List.of(6L, 4L), page.getResults().stream().map(Car::getId).collect(Collectors.toList()));
+		assertEquals(6, page.getTotalCount());
+	}
+
 	private void assertPages(IntFunction<ResultPage<CarModel>> pageLoader) {
 		assertEquals(List.of(1L, 2L), modelIds(pageLoader.apply(1)));
 		assertEquals(List.of(3L), modelIds(pageLoader.apply(2)));
