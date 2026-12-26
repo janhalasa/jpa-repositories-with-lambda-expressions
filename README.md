@@ -50,7 +50,7 @@ Useful API methods:
 ### Fetching associations
 Fetching of associations in JPA criteria API requires access to the `Root` object.
 The `Select` class allows few ways how to do it:
-* Using an entity graph with the `Select::fetch(ResultGraph<T> resultGraph)` method. To create a graph, one needs an `EntityManager`, it's API is hard to read, and it's not possible to define a graph deeper than 2.
+* Using an entity graph with the `Select::fetch(ResultGraph<T> resultGraph)` method. To create a graph, one needs an `EntityManager`, and its API is hard to read. For nested collections, use `addElementSubgraph` (JPA 3.2 and later), or `addSubgraph` with attribute names in older versions.
 * Using the `Fetcher` class with `Select::fetch(Fetcher fetcher)` method. `Fetcher` is a functional interface. It provides `Root` object as a parameter, which can be used to fetch anything. It's easy to reuse it, and it doesn't need `EntityManager` to be created.
   `root.fetch(attribute)` is an inner join, so entities without the association are left out of the results. If it can be
   missing, use `root.fetch(attribute, JoinType.LEFT)`.
