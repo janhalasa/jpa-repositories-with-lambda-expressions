@@ -298,6 +298,16 @@ public class Select<T> {
         return this.createQuery().getResultList();
     }
 
+    /**
+     * Returns the requested page of results and the total count.
+     * <p>
+     * Don't fetch collections (to-many associations) in a paged query, no matter which fetch method is used. Hibernate
+     * then loads all matching rows and cuts the page in memory, which may exhaust it. Load the collections lazily
+     * in batches instead, see {@code hibernate.default_batch_fetch_size}. Fetching to-one associations is fine.
+     *
+     * @param pageNumber number of the page, starting with 1
+     * @param pageSize maximum number of entities in the page
+     */
     public ResultPage<T> page(int pageNumber, int pageSize) {
         if (pageNumber < 1) {
             throw new IllegalArgumentException("Page number must be 1 or higher: " + pageNumber);

@@ -146,6 +146,15 @@ a `distinct` query sorted by a column of a joined table. In such a case, use an 
 or turn the detection off with `select()...distinct(false).page(...)`, but then entities may be repeated or missing
 in pages and the total count may be higher.
 
+Don't fetch collections (to-many associations) in a paged query, whether by a `ResultGraph`, a `Fetcher`, `fetchOnly`
+or `fetchExtra`. Hibernate then leaves the row limit out of the SQL query, loads all matching rows and cuts the page
+in memory (it logs the warning `HHH90003004`), which may exhaust the memory for large tables. Fetching to-one
+associations is fine. These Hibernate settings help:
+* `hibernate.default_batch_fetch_size`, for example `50`, loads lazy collections of many entities with a single query,
+  so the page can be loaded without them and they are read when first accessed.
+* `hibernate.query.fail_on_pagination_over_collection_fetch=true` throws an exception instead of cutting the page
+  in memory, so mistakes are found early.
+
 Pagination and counting don't support queries with `groupBy` and throw an `IllegalStateException` for them, because
 the database would return a count for each group instead of the total. Use a subquery in the where clause instead.
 
