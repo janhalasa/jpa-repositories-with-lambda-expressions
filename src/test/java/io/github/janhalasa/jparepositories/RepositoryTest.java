@@ -366,6 +366,20 @@ public class RepositoryTest {
 	}
 
 	@Test
+	void givenNoQueryBuilder_whenQueried_thenFailsInsteadOfReturningEverything() {
+		assertThrows(NullPointerException.class, () -> carModelRepository.find(null));
+		assertThrows(NullPointerException.class, () -> carModelRepository.countWhere((QueryBuilder<CarModel>) null, false));
+	}
+
+	@Test
+	void givenJoinWithDuplicateRows_whenCountWhere_thenEntitiesCountedOnceOnlyIfDistinct() {
+		PredicateBuilder<CarModel> redOrGreen = (cb, root) ->
+				root.join(CarModel_.cars).get(Car_.color).in("red", "green");
+		assertEquals(4, carModelRepository.countWhere(redOrGreen));
+		assertEquals(3, carModelRepository.countWhere(redOrGreen, true));
+	}
+
+	@Test
 	void givenEmptyOrder_whenPageWhere_thenFails() {
 		Assertions.assertThrows(
 				IllegalArgumentException.class,

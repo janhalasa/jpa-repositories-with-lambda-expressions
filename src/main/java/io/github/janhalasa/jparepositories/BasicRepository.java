@@ -9,16 +9,15 @@ import io.github.janhalasa.jparepositories.model.ResultGraph;
 import io.github.janhalasa.jparepositories.select.Select;
 import jakarta.persistence.EntityGraph;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.NonUniqueResultException;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaDelete;
-import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.metamodel.Attribute;
 import jakarta.persistence.metamodel.SingularAttribute;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -62,49 +61,20 @@ public abstract class BasicRepository<T, P> {
 		return this.pkField;
 	}
 
-	/**
-	 * Creates a TypedQuery which can be further customized by calling its methods such as setMaxResults() or
-	 * setFirstResult. To get results, call its getResultList() or getSingleResult() method. Method is private, so it
-	 * cannot be overridden - it's used by other methods.
-	 */
-	private TypedQuery<T> createTypedQuery(
-			QueryBuilder<T> queryBuilder,
-			ResultGraph<T> resultGraph,
-			boolean distinct) {
-		final CriteriaBuilder cb = em().getCriteriaBuilder();
-		final CriteriaQuery<T> q = cb.createQuery(entityClass);
-		final Root<T> root = q.from(entityClass);
-		final CriteriaQuery<T> criteriaQuery = q.select(root);
-		queryBuilder.build(cb, root, criteriaQuery, false);
-
-		// Must be set before creating a TypedQuery, otherwise it has no effect.
-		if (distinct) {
-			criteriaQuery.distinct(true);
-		}
-		final TypedQuery<T> typedQuery = em.createQuery(criteriaQuery);
-
-		if (resultGraph != null) {
-			typedQuery.setHint(resultGraph.getType(), resultGraph.getEntityGraph());
-		}
-
-		return typedQuery;
-	}
-
-	private TypedQuery<T> createTypedQuery(QueryParams<T> queryParams) {
-		return createTypedQuery(
-				queryParams.getQueryBuilder(),
-				queryParams.getResultGraph(),
-				queryParams.isDistinct());
-	}
-
-	private TypedQuery<T> createTypedQuery(QueryBuilder<T> queryBuilder, ResultGraph<T> resultGraph) {
-		return this.createTypedQuery(queryBuilder, resultGraph, false);
+	private Select<T> select(QueryParams<T> queryParams) {
+		return select()
+				// Select without a where clause returns everything, so a missing query builder must not get through.
+				.where(Objects.requireNonNull(queryParams.getQueryBuilder(), "queryBuilder"))
+				// Not requested means null, because false would turn off distinct set by the query builder
+				// and the detection of joins which repeat entities.
+				.distinct(queryParams.isDistinct() ? true : null)
+				.fetch(queryParams.getResultGraph());
 	}
 
 	protected TypedQuery<T> createQuery(
 			QueryBuilder<T> queryBuilder,
 			ResultGraph<T> resultGraph) {
-		return createTypedQuery(queryBuilder, resultGraph);
+		return select(new QueryParams<>(queryBuilder, resultGraph, false)).createQuery();
 	}
 
 	protected EntityGraph<T> createEntityGraph(List<Attribute<T, ?>> nodesToAdd) {
@@ -146,7 +116,7 @@ public abstract class BasicRepository<T, P> {
 	}
 
 	protected List<T> findWhereOrdered(QueryParams<T> queryParameters) {
-		return createTypedQuery(queryParameters).getResultList();
+		return select(queryParameters).list();
 	}
 
 	protected List<T> findAll() {
@@ -158,7 +128,7 @@ public abstract class BasicRepository<T, P> {
 	}
 
 	protected T loadWhere(QueryParams<T> queryParams) {
-		return createTypedQuery(queryParams).getSingleResult();
+		return select(queryParams).single();
 	}
 
 	protected T loadWhere(PredicateBuilder<T> predicateBuilder, ResultGraph<T> resultGraph) {
@@ -178,14 +148,7 @@ public abstract class BasicRepository<T, P> {
 	}
 
 	protected Optional<T> getWhere(QueryParams<T> queryParams) {
-		final List<T> results = createTypedQuery(queryParams).getResultList();
-		if (results.isEmpty()) {
-			return Optional.empty();
-		}
-		if (results.size() > 1) {
-			throw new NonUniqueResultException("There were " + results.size() + " results");
-		}
-		return Optional.of(results.get(0));
+		return select(queryParams).optional();
 	}
 
 	protected Optional<T> getWhere(PredicateBuilder<T> predicateBuilder, ResultGraph<T> resultGraph) {
@@ -215,14 +178,7 @@ public abstract class BasicRepository<T, P> {
 	protected long countWhere(
 			QueryBuilder<T> queryBuilder,
 			boolean distinct) {
-		final CriteriaBuilder cb = em().getCriteriaBuilder();
-		final CriteriaQuery<Long> q = cb.createQuery(Long.class);
-		final Root<T> root = q.from(entityClass);
-		queryBuilder.build(cb, root, q, true);
-		// The query builder may have requested distinct, too.
-		q.select(distinct || q.isDistinct() ? cb.countDistinct(root) : cb.count(root));
-		return em.createQuery(q)
-				.getSingleResult();
+		return select(new QueryParams<>(queryBuilder, null, distinct)).count();
 	}
 
 	protected ResultPage<T> pageWhere(
@@ -264,12 +220,7 @@ public abstract class BasicRepository<T, P> {
 	}
 
 	protected ResultPage<T> pageWhere(PagingParams<T> pagingParams) {
-		final QueryParams<T> queryParams = pagingParams.getQueryParams();
-		return select()
-				.where(queryParams.getQueryBuilder())
-				// Not requested means null, because false would turn off the detection of joins which repeat entities.
-				.distinct(queryParams.isDistinct() ? true : null)
-				.fetch(queryParams.getResultGraph())
+		return select(pagingParams.getQueryParams())
 				.page(pagingParams.getPageNumber(), pagingParams.getPageSize());
 	}
 

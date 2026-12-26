@@ -3,7 +3,6 @@ package io.github.janhalasa.jparepositories.select;
 import io.github.janhalasa.jparepositories.ResultPage;
 import io.github.janhalasa.jparepositories.model.Fetcher;
 import io.github.janhalasa.jparepositories.model.OrderAttr;
-import io.github.janhalasa.jparepositories.model.OrderBy;
 import io.github.janhalasa.jparepositories.model.PredicateAndOrderBuilder;
 import io.github.janhalasa.jparepositories.model.PredicateBuilder;
 import io.github.janhalasa.jparepositories.model.QueryBuilder;
@@ -16,7 +15,6 @@ import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.From;
 import jakarta.persistence.criteria.Join;
-import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.PluralJoin;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.metamodel.Attribute;
@@ -220,10 +218,9 @@ public class Select<T> {
             if (criteriaQuery.getOrderList() != null && !criteriaQuery.getOrderList().isEmpty()) {
                 throw new IllegalStateException("Cannot mix orderAttrs and other ways of setting order.");
             }
-            List<OrderBy> orderBys = this.orderAttrs.stream()
-                    .map(orderAttrs -> orderAttrs.toOrderBy(root))
-                    .collect(Collectors.toList());
-            criteriaQuery.orderBy(buildOrderBy(orderBys, cb));
+            criteriaQuery.orderBy(orderAttrs.stream()
+                    .map(orderAttr -> orderAttr.toOrderBy(root).toJpa(cb))
+                    .collect(Collectors.toList()));
         }
 
         if (paging && (criteriaQuery.getOrderList() == null || criteriaQuery.getOrderList().isEmpty())) {
@@ -362,11 +359,5 @@ public class Select<T> {
         EntityGraph<T> eg = em.createEntityGraph(entityClass);
         nodesToAdd.forEach(eg::addAttributeNodes);
         return eg;
-    }
-
-    private static List<Order> buildOrderBy(List<OrderBy> orderByList, CriteriaBuilder cb) {
-        return orderByList.stream()
-                .map(orderBy -> orderBy.toJpa(cb))
-                .collect(Collectors.toList());
     }
 }
