@@ -240,6 +240,19 @@ public abstract class BasicRepository<T, P> {
 		this.getByPk(entityPk).ifPresent(this::remove);
 	}
 
+	/**
+	 * Deletes all matching entities directly in the database, using a single bulk delete query.
+	 * <p>
+	 * Entities already loaded in the persistence context stay there, so for example {@link #getByPk(Object)} may still
+	 * return a deleted entity. If you keep using the same {@code EntityManager}, call {@code em().flush()} before this
+	 * method, so that pending changes are not lost, and {@code em().clear()} after it. Clearing detaches all loaded
+	 * entities.
+	 * <p>
+	 * JPA cascades, orphan removal and optimistic lock checks are not applied. If you need them, load the entities and
+	 * call {@link #remove(Object)} for each of them.
+	 *
+	 * @return number of deleted entities
+	 */
 	protected int removeWhere(PredicateBuilder<T> predicateBuilder) {
 		CriteriaBuilder cb = em().getCriteriaBuilder();
 		CriteriaDelete<T> delete = cb.createCriteriaDelete(this.entityClass());

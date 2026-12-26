@@ -171,6 +171,19 @@ It also supports removal of multiple entities by `BasicRepository::removeWhere`.
 removeWhere((cb, root) -> cb.equal(root.get(Car_.color), color));
 ```
 
+`removeWhere` deletes the rows directly in the database with a single query, so:
+* Already loaded entities stay in the persistence context, and `getByPk` may still return a deleted entity. If you keep
+  using the same `EntityManager`, flush it before the delete, so that pending changes are not lost, and clear it
+  afterwards. Clearing detaches all loaded entities.
+* JPA cascades, orphan removal and optimistic lock checks are not applied. If you need them, load the entities
+  and call `remove` for each of them.
+
+```java
+em().flush();
+removeWhere((cb, root) -> cb.equal(root.get(Car_.color), color));
+em().clear();
+```
+
 ### Versioning and optimistic locking ###
 
 The library supports optimistic locking by a possibility to load an entity by its primary key and a version.
