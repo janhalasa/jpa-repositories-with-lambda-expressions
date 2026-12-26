@@ -6,6 +6,7 @@ import io.github.janhalasa.jparepositories.entity.CarModel_;
 import io.github.janhalasa.jparepositories.entity.Car_;
 import io.github.janhalasa.jparepositories.entity.Vendor;
 import io.github.janhalasa.jparepositories.entity.Vendor_;
+import io.github.janhalasa.jparepositories.model.Fetcher;
 import io.github.janhalasa.jparepositories.model.OrderAttr;
 import io.github.janhalasa.jparepositories.model.OrderBy;
 import io.github.janhalasa.jparepositories.model.PredicateAndOrder;
@@ -336,6 +337,61 @@ public class RepositoryTest {
 		ResultGraph<Vendor> graph = ResultGraph.specifiedAssociationsOnly(
 				vendorRepository.createEntityGraph(List.of(Vendor_.tags)));
 		assertTrue(unitUtil.isLoaded(vendorRepository.loadByPk(1000L, graph).getTags()));
+	}
+
+	@Test
+	void whenFetcher_thenGivenAssociationLoaded() {
+		Fetcher<Vendor> models = root -> root.fetch(Vendor_.models);
+		assertTrue(unitUtil.isLoaded(selectRenault().fetch(models).single().getModels()));
+	}
+
+	@Test
+	void whenRemoveWhere_thenOnlyMatchingEntitiesRemoved() {
+		rollback(() -> {
+			assertEquals(1, carRepository.removeByColor("red"));
+			assertEquals(
+					Set.of(2L, 3L, 4L, 5L, 6L),
+					carRepository.findAll().stream().map(Car::getId).collect(Collectors.toSet()));
+		});
+	}
+
+	@Test
+	void whenPersistMergeAndRemove_thenChangesStored() {
+		rollback(() -> {
+			Vendor vendor = new Vendor("Lada");
+			vendorRepository.persist(vendor);
+			flushAndClear();
+			assertEquals("Lada", vendorRepository.loadByPk(vendor.getId()).getName());
+
+			em.clear();
+			vendor.setName("Tatra");
+			vendorRepository.merge(vendor);
+			flushAndClear();
+			Vendor merged = vendorRepository.loadByPk(vendor.getId());
+			assertEquals("Tatra", merged.getName());
+
+			vendorRepository.remove(merged);
+			flushAndClear();
+			assertEquals(Optional.empty(), vendorRepository.getByPk(vendor.getId()));
+			assertEquals(16, vendorRepository.findAll().size());
+		});
+	}
+
+	@Test
+	void whenRemoveByPk_thenOnlyThatEntityRemoved() {
+		rollback(() -> {
+			carModelRepository.removeByPk(4L);
+			carModelRepository.removeByPk(-1L); // Not existing, ignored
+			flushAndClear();
+			assertEquals(
+					Set.of(1L, 2L, 3L),
+					carModelRepository.findAll().stream().map(CarModel::getId).collect(Collectors.toSet()));
+		});
+	}
+
+	private void flushAndClear() {
+		em.flush();
+		em.clear();
 	}
 
 	private Select<Vendor> selectRenault() {
